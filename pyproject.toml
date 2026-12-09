@@ -70,6 +70,7 @@ lerobot2zarr = "lerobot2zarr.zarr_cli:main"
 mcap2lerobot = "mcap2lerobot.cli:main"
 hdf52lerobot = "hdf52lerobot.cli:main"
 rlds2lerobot = "rlds2lerobot.cli:main"
+touchlab2lerobot = "touchlab2lerobot.cli:main"
 
 [project.optional-dependencies]
 # `pip install -e .[dev]` -- what the test suite and the CI lint job need.
@@ -85,6 +86,7 @@ packages = [
   "xense_dataset_convert",
   "xense_dataset_convert.adapters",
   "rlds2lerobot",
+  "touchlab2lerobot",
 ]
 
 [tool.setuptools.package-data]

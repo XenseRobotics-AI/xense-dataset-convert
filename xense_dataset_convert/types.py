@@ -38,6 +38,9 @@ class Format(Enum):
     """XTac collector training MCAPs (``*.train.mcap``, ``timing=fixed_rate_grid``), packed into
     LeRobot exactly as taccap-core's Rust exporter would -- no decoding, no re-encoding."""
 
+    TOUCHLAB_HDF5 = "touchlab_hdf5"
+    """touchlab (xensim-bench) simulation episodes: one HDF5 per episode, from ``touchlab collect``."""
+
     def __str__(self) -> str:
         return self.value
 

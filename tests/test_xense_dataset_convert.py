@@ -38,7 +38,7 @@ def test_importing_the_facade_does_not_import_the_converters():
     """
     probe = (
         "import sys; import xense_dataset_convert as f; f.available();"
-        "leaked = [n for n in ('lerobot2mcap', 'lerobot2zarr', 'mcap2lerobot',"
+        "leaked = [n for n in ('lerobot2mcap', 'lerobot2zarr', 'mcap2lerobot', 'touchlab2lerobot',"
         " 'hdf52lerobot', 'lerobot', 'torch') if n in sys.modules];"
         "print(','.join(leaked))"
     )
@@ -60,6 +60,7 @@ def test_available_lists_every_pair():
         (Format.UMI_HDF5, Format.LEROBOT),
         (Format.RLDS, Format.LEROBOT),
         (Format.XTAC_TRAIN_MCAP, Format.LEROBOT),
+        (Format.TOUCHLAB_HDF5, Format.LEROBOT),
     }
 
 
@@ -334,6 +335,40 @@ def test_adapters_name_attributes_that_really_exist():
     assert hasattr(lerobot2zarr.zarr_converter, "open_lerobot_dataset")
     assert hasattr(mcap2lerobot.config, "ConverterConfig")
     assert hasattr(mcap2lerobot.converter, "McapToLeRobotConverter")
+    # touchlab2lerobot's default dataset factory borrows this.
+    assert hasattr(mcap2lerobot.converter, "encoder_kwargs")
+
+
+def test_touchlab_adapter_options_reach_the_config(monkeypatch, tmp_path):
+    """Every option the adapter accepts must be a real ConverterConfig field."""
+    import dataclasses
+
+    import touchlab2lerobot.converter
+    from touchlab2lerobot.config import ConverterConfig
+    from xense_dataset_convert.adapters import touchlab_hdf5_to_lerobot as adapter
+
+    fields = {field.name for field in dataclasses.fields(ConverterConfig)}
+    assert adapter.CONFIG_OPTIONS <= fields
+
+    seen = {}
+
+    class FakeConverter:
+        def __init__(self, inputs, output_root, config, overwrite):
+            seen.update(inputs=inputs, config=config, overwrite=overwrite)
+            self.output_root = output_root
+
+        def convert(self):
+            return self.output_root
+
+    monkeypatch.setattr(touchlab2lerobot.converter, "TouchlabToLeRobotConverter", FakeConverter)
+    result = convert(
+        Format.TOUCHLAB_HDF5, Format.LEROBOT, tmp_path / "run", tmp_path / "out",
+        image_fields=["vision/rgb"], include_goal=True, overwrite=True,
+    )
+    assert result.source is Format.TOUCHLAB_HDF5
+    assert seen["config"].image_fields == ("vision/rgb",)
+    assert seen["config"].include_goal is True
+    assert seen["overwrite"] is True
 
 
 def test_lerobot2mcap_still_provides_what_its_adapter_uses():

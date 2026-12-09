@@ -10,6 +10,7 @@ on separate branches.
 | `lerobot2zarr` | LeRobot → Zarr | `lerobot2zarr` | [docs/lerobot2zarr.md](docs/lerobot2zarr.md) |
 | `mcap2lerobot` | MCAP → LeRobot v3 | `mcap2lerobot` | [docs/mcap2lerobot.md](docs/mcap2lerobot.md) |
 | `hdf52lerobot` | UMI HDF5/MKV → LeRobot v3 | `hdf52lerobot` | [docs/hdf52lerobot.md](docs/hdf52lerobot.md) |
+| `touchlab2lerobot` | touchlab (xensim-bench) sim HDF5 → LeRobot v3 | `touchlab2lerobot` | [docs/touchlab2lerobot.md](docs/touchlab2lerobot.md) |
 
 ## Installation
 
@@ -53,6 +54,7 @@ converters call:
 | `lerobot2zarr` | `LeRobotDataset(...)`, to read frames |
 | `mcap2lerobot` | `LeRobotDataset.create` / `add_frame` / `save_episode` / `finalize` |
 | `hdf52lerobot` | none: it writes the v3.0 layout directly |
+| `touchlab2lerobot` | `LeRobotDataset.create` / `add_frame` / `save_episode` / `finalize` |
 
 Both ends of the range were exercised end to end (every CLI plus the Python
 facade, on a synthetic recording): 0.5.1 and 0.6.1. Bump the cap after testing
@@ -159,6 +161,23 @@ Stream classification is config-driven — a new camera is one more rule in
 [docs/hdf52lerobot.md](docs/hdf52lerobot.md) for the file-to-feature mapping,
 the pairing modes and the rotation/gripper conventions.
 
+### `touchlab2lerobot` — touchlab sim HDF5 → LeRobot v3
+
+Converts the demonstrations `touchlab collect` records in xensim-bench (one HDF5
+per episode, RGB embedded as MP4) into a LeRobot v3.0 dataset. The state is
+`ee_pose` + `joints`, the action is kept as recorded, and every learner RGB
+stream becomes a video key. `robot_type` defaults to the run's preset plus
+`_sim`, e.g. `flexiv_xense_sim`.
+
+```bash
+touchlab2lerobot /data/simdata/mahjong-flexiv-seed42 -o /data/simdata/mahjong-flexiv-seed42_lerobot
+lerobot2mcap convert /data/simdata/mahjong-flexiv-seed42_lerobot -o /data/simdata/mahjong-flexiv-seed42_mcap
+```
+
+From Python it is `convert(Format.TOUCHLAB_HDF5, Format.LEROBOT, ...)`. See
+[docs/touchlab2lerobot.md](docs/touchlab2lerobot.md) for the field mapping,
+the action units and the video quality.
+
 ## Converting the TacVerse-RDT corpus
 
 The RDT capture team delivers recordings filed by capture station, with no task
@@ -229,7 +248,7 @@ for the other 59 jaws.
 
 ```bash
 pip install -e .[dev]
-pytest -q                                           # lerobot2zarr, mcap2lerobot, hdf52lerobot, facade
+pytest -q                                           # lerobot2zarr, mcap2lerobot, hdf52lerobot, touchlab2lerobot, facade
 ruff check --select E9,F63,F7,F82 .
 ```
 
